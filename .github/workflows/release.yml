@@ -14,22 +14,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - uses: android-actions/setup-android@v3
 
       - name: Bild-Werkzeuge installieren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin imagemagick
 
       - name: Android SDK 35 + build-tools 35 installieren
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" >/dev/null
 
       - name: APK bauen
         run: |
-          export ANDROID_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          export PLATFORM_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           bash tools/build.sh
 
       - name: Release anlegen und APK hochladen
