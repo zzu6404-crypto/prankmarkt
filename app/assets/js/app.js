@@ -4,6 +4,9 @@
   var LS_ITEMS = 'laden_items_v1';
   var LS_FAV = 'laden_fav_v1';
   var LS_VIEW = 'laden_view_v1';
+  var LS_THEME = 'laden_theme_v1';
+  var FALLBACK_IMG = 'img/fallback.svg';
+  var STATUSES = ['Bestellt', 'Versand wird vorbereitet', 'Zugestellt', 'Storniert', 'Neu gekauft'];
 
   var state = {
     items: loadItems(),
@@ -28,13 +31,60 @@
       var raw = localStorage.getItem(LS_ITEMS);
       if (raw) {
         var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
+        if (Array.isArray(arr)) return arr.map(fixItem);
       }
     } catch (e) {}
     return seedItems();
   }
   function seedItems() {
     return JSON.parse(JSON.stringify(window.SEED || []));
+  }
+  function fixImage(p) {
+    if (typeof p !== 'string') return '';
+    if (p.indexOf('assets/img/') === 0) p = 'img/' + p.slice('assets/img/'.length).replace(/\.jpg$/i, '.svg');
+    return p;
+  }
+  function fixItem(it) {
+    if (it && typeof it === 'object') it.image = fixImage(it.image);
+    return it;
+  }
+  function imgSrc(it) {
+    var p = fixImage(it && it.image);
+    if (p.indexOf('data:image') === 0 || p.indexOf('img/') === 0) return p;
+    return FALLBACK_IMG;
+  }
+  function imgTag(it) {
+    return '<img src="' + esc(imgSrc(it)) + '" alt="">';
+  }
+  function badgeClass(b) {
+    if (b === 'Angebot') return 'b-sale';
+    if (b === 'Neu') return 'b-new';
+    return '';
+  }
+  function statusClass(s) {
+    if (s === 'Bestellt') return 'st-ordered';
+    if (s === 'Versand wird vorbereitet') return 'st-prep';
+    if (s === 'Storniert') return 'st-cancel';
+    if (s === 'Neu gekauft') return 'st-new';
+    return 'st-done';
+  }
+  function todayStr() {
+    var d = new Date();
+    var months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+    return d.getDate() + '. ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function loadTheme() {
+    try { var t = localStorage.getItem(LS_THEME); if (t === 'dark' || t === 'light') return t; } catch (e) {}
+    return 'light';
+  }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var tg = $('themeToggle');
+    if (tg) { tg.classList.toggle('on', t === 'dark'); tg.setAttribute('aria-checked', t === 'dark' ? 'true' : 'false'); }
+  }
+  function setTheme(t) {
+    try { localStorage.setItem(LS_THEME, t); } catch (e) {}
+    applyTheme(t);
   }
   function saveItems() {
     try { localStorage.setItem(LS_ITEMS, JSON.stringify(state.items)); } catch (e) {}
@@ -78,8 +128,10 @@
     var v = parseFloat(s);
     return isFinite(v) ? v : NaN;
   }
-  function starsHtml(rating) {
-    return '<div class="stars"><i>★★★★★</i><span>' + fmtPrice(rating) + '</span></div>';
+  function starsHtml(rating, count) {
+    var c = '';
+    if (count) c = '<em>(' + String(count).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ')</em>';
+    return '<div class="stars"><i>★★★★★</i><span>' + fmtPrice(rating) + '</span>' + c + '</div>';
   }
   function toast(msg) {
     var t = $('toast');
@@ -109,14 +161,13 @@
   }
 
   function cardHtml(it) {
-    var placeholder = '<div class="placeholder">' + esc((it.brand || it.title || '?').charAt(0).toUpperCase()) + '</div>';
-    var img = it.image ? '<img src="' + esc(it.image) + '" alt="" loading="lazy">' : placeholder;
+    var img = imgTag(it);
     var fav = isFav(it.id);
     return '' +
       '<article class="card" data-id="' + esc(it.id) + '">' +
         '<button class="card-img" type="button" data-open="' + esc(it.id) + '" aria-label="' + esc(it.title) + '">' +
           img +
-          (it.badge ? '<span class="badge">' + esc(it.badge) + '</span>' : '') +
+          (it.badge ? '<span class="badge ' + badgeClass(it.badge) + '">' + esc(it.badge) + '</span>' : '') +
         '</button>' +
         '<button class="fav-btn" type="button" data-fav="' + esc(it.id) + '" aria-label="Favorit">' +
           (fav ? '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#FF9900" d="M12 21s-7.2-4.6-9.3-9C1.2 8.6 3.1 5 6.6 5c1.9 0 3.6 1 4.4 2.4h2c.8-1.4 2.5-2.4 4.4-2.4 3.5 0 5.4 3.6 3.9 7-2.1 4.4-9.3 9-9.3 9z"/></svg>'
@@ -124,7 +175,7 @@
         '</button>' +
         '<div class="card-body">' +
           '<div class="card-title" data-open="' + esc(it.id) + '">' + esc(it.title) + '</div>' +
-          starsHtml(it.rating || 4.5) +
+          starsHtml(it.rating || 4.5, it.ratingCount) +
           '<div class="price">' + fmtPrice(it.price) + ' €' +
             (it.mrp && Number(it.mrp) > Number(it.price) ? '<small>UVP: ' + fmtPrice(it.mrp) + ' €</small>' : '') +
           '</div>' +
@@ -150,30 +201,35 @@
     } else if (state.view === 'favoriten') {
       head = '<div class="head-row"><div><h2>Favoriten</h2><div class="sub">' + list.length + ' gespeicherte Artikel</div></div></div>';
     } else {
-      head = '<div class="head-row"><div><h2>Meine Bestellungen</h2><div class="sub">' + state.items.length + ' Bestellung(en)</div></div></div>';
+      head = '<div class="head-row"><div><h2>Meine Bestellungen</h2><div class="sub">' + (state.items.length === 1 ? '1 Bestellung' : state.items.length + ' Bestellungen') + '</div></div></div>';
     }
 
     if (state.view === 'bao') {
       if (!state.items.length) {
         html += emptyHtml('Keine Bestellungen', 'Füge ein Produkt hinzu, dann erscheint es hier als Bestellung.');
       } else {
-        html += '<div class="panels">';
+        html += '<div class="orders">';
         state.items.forEach(function (it) {
-          html += '<div class="panel">' +
-            '<div class="kv"><span>Bestellnummer</span><span>' + esc(it.orderId || '302-0000-0000') + '</span></div>' +
-            '<div class="kv"><span>Bestellt am</span><span>' + esc(it.orderDate || '25. Dezember 2026') + '</span></div>' +
-            '<div class="kv"><span>Status</span><span>' + esc(it.orderStatus || 'Zugestellt') + '</span></div>' +
-            '<div class="kv"><span>Artikel</span><span>' + esc(it.title) + '</span></div>' +
-            '<div class="kv"><span>Preis</span><span>' + fmtPrice(it.price) + ' €</span></div>' +
-            '<div class="card-actions" style="margin-top:10px">' +
-              '<button class="btn-open" type="button" data-open="' + esc(it.id) + '">Produkt ansehen</button>' +
-              '<button class="btn-del" type="button" data-del="' + esc(it.id) + '" aria-label="Bestellung löschen">' +
-                '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5" fill="none" stroke="#B12704" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-              '</button>' +
+          var st = it.orderStatus || 'Zugestellt';
+          html += '<article class="order-card">' +
+            '<div class="order-top">' +
+              '<button class="order-thumb" type="button" data-open="' + esc(it.id) + '" aria-label="' + esc(it.title) + '">' + imgTag(it) + '</button>' +
+              '<div class="order-main">' +
+                '<button class="order-status ' + statusClass(st) + '" type="button" data-status="' + esc(it.id) + '">' + esc(st) + '</button>' +
+                '<button class="order-title" type="button" data-open="' + esc(it.id) + '">' + esc(it.title) + '</button>' +
+                '<div class="order-meta">Bestellt am ' + esc(it.orderDate || '25. Dezember 2026') + ' · Nr. ' + esc(it.orderId || '302-0000-0000') + '</div>' +
+                '<div class="order-price">' + fmtPrice(it.price) + ' €' + (it.mrp && Number(it.mrp) > Number(it.price) ? ' <s>' + fmtPrice(it.mrp) + ' €</s>' : '') + '</div>' +
+              '</div>' +
             '</div>' +
-          '</div>';
+            '<div class="order-actions">' +
+              '<button class="btn-chip accent" type="button" data-status="' + esc(it.id) + '">Status ändern</button>' +
+              '<button class="btn-chip" type="button" data-edit="' + esc(it.id) + '">Bearbeiten</button>' +
+              '<button class="btn-chip danger" type="button" data-del="' + esc(it.id) + '">Löschen</button>' +
+            '</div>' +
+          '</article>';
         });
         html += '</div>';
+        html += '<div class="prank-note">Alles nur zum Spaß: Bestellungen und Status sind erfunden. Es wird nichts wirklich gekauft.</div>';
       }
     } else if (!list.length) {
       if (state.q) html += emptyHtml('Nichts gefunden', 'Für „' + esc(state.q) + '“ gibt es gerade kein Produkt. Versuch es mit einem anderen Wort.');
@@ -200,8 +256,7 @@
     var it = findBy(id);
     if (!it) { toast('Produkt nicht gefunden'); return; }
     state.currentId = id;
-    var placeholder = '<div class="placeholder">' + esc((it.brand || it.title || '?').charAt(0).toUpperCase()) + '</div>';
-    var img = it.image ? '<img src="' + esc(it.image) + '" alt="">' : placeholder;
+    var img = imgTag(it);
     var off = it.ratingCount ? String(it.ratingCount).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '128';
     var discount = '';
     if (it.mrp && Number(it.mrp) > Number(it.price)) {
@@ -215,7 +270,7 @@
         '<div class="detail-title">' + esc(it.title) + '</div>' +
         '<div class="d-on">Auf Lager</div>' +
         '<div class="d-off">Lieferung morgen früh möglich</div>' +
-        starsHtml(it.rating || 4.5) + '<div style="font-size:12px;color:#007185;margin:-1px 0 6px 2px" data-open="' + esc(id) + '">' + off + ' Bewertungen</div>' +
+        starsHtml(it.rating || 4.5, it.ratingCount) + '<div class="rating-link" data-open="' + esc(id) + '">' + off + ' Bewertungen</div>' +
         '<div class="big-price">' + fmtPrice(it.price) + ' €</div>' +
         (discount ? '<div class="oldprice"><s>UVP ' + fmtPrice(it.mrp) + ' €</s>' + discount + '</div>' : '') +
         (it.badge ? '<span class="detail-badge">' + esc(it.badge) + '</span>' : '') +
@@ -245,7 +300,7 @@
   function openForm(id) {
     var it = id ? findBy(id) : null;
     state.editingId = it ? it.id : null;
-    state.pendingImage = it && it.image ? it.image : null;
+    state.pendingImage = it && it.image ? fixImage(it.image) : null;
     var cat = (it && it.category) || state.addCategory || 'Auto & Spielzeug';
     var chips = CATEGORIES.map(function (c) {
       return '<button type="button" class="chip' + (c === cat ? ' sel' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
@@ -273,7 +328,7 @@
         '</div>' +
         '<div class="field"><label>Kategorie</label><div class="chips" id="fCats">' + chips + '</div></div>' +
         '<div class="field"><label for="fDesc">Beschreibung (optional)</label>' +
-          '<textarea id="fDesc" rows="3" maxlength="400" placeholder="Kurze Beschreibung des Produkts" style="width:100%;border:1px solid #A6A6A6;border-radius:6px;padding:10px;font-size:15px;resize:vertical">' + esc(it ? (it.desc || '') : '') + '</textarea></div>' +
+          '<textarea id="fDesc" rows="3" maxlength="400" placeholder="Kurze Beschreibung des Produkts">' + esc(it ? (it.desc || '') : '') + '</textarea></div>' +
         '<div class="field"><label>Produktbild (optional)</label>' +
           '<div class="photo-box">' +
             '<div class="photo-prev" id="fPhotoPrev"></div>' +
@@ -283,7 +338,7 @@
               '<input type="file" id="fPhoto" accept="image/*" style="display:none">' +
             '</div>' +
           '</div>' +
-          '<div class="hint">Ohne Bild bekommt das Produkt ein farbiges Kürzel.</div>' +
+          '<div class="hint">Ohne Bild nutzt das Produkt automatisch ein Standard-Bild.</div>' +
         '</div>' +
         '<div class="sheet-actions" style="padding:4px 0 0">' +
           '<button class="btn-primary" type="button" id="fSave">Speichern</button>' +
@@ -303,9 +358,7 @@
     });
     var prev = $('fPhotoPrev');
     function showPrev() {
-      if (state.pendingImage && state.pendingImage.indexOf('data:image') === 0) prev.innerHTML = '<img src="' + state.pendingImage + '" alt="">';
-      else if (state.pendingImage && state.pendingImage.indexOf('assets/img/') === 0) prev.innerHTML = '<img src="' + state.pendingImage + '" alt="">';
-      else prev.textContent = 'Kein Bild';
+      prev.innerHTML = '<img src="' + esc(imgSrc({ image: state.pendingImage })) + '" alt="">';
     }
     showPrev();
     $('fPhotoBtn').addEventListener('click', function () { $('fPhoto').click(); });
@@ -393,14 +446,50 @@
       '<div class="sheet-head"><h3>Warenkorb</h3><button type="button" data-close="1" aria-label="Schließen">×</button></div>' +
       '<div class="sheet-body">' +
         '<p style="font-size:15px;line-height:1.5;margin:4px 0 12px"><b>' + esc(it.title) + '</b> liegt im Warenkorb.</p>' +
-        '<div class="kv"><span>Summe</span><span style="color:#B12704;font-size:18px">' + fmtPrice(it.price) + ' €</span></div>' +
+        '<div class="kv"><span>Summe</span><span style="color:var(--price);font-size:18px">' + fmtPrice(it.price) + ' €</span></div>' +
         '<div class="kv"><span>Versand</span><span>Kostenlos</span></div>' +
-        '<div class="hint" style="margin-top:10px;font-size:12px;color:#565959">Nur Scherz: Es wird nichts bestellt und nichts bezahlt.</div>' +
+        '<div class="hint" style="margin-top:10px">Nur Scherz: Es wird nichts bestellt und nichts bezahlt.</div>' +
         '<div class="sheet-actions" style="padding:12px 0 0">' +
           '<button class="btn-primary" type="button" data-close="1">Zurück zum Produkt</button>' +
         '</div>' +
       '</div>';
     openSheet();
+  }
+
+  /* ---------- order status ---------- */
+  function openStatus(id) {
+    var it = findBy(id);
+    if (!it) return;
+    var cur = it.orderStatus || 'Zugestellt';
+    var rows = STATUSES.map(function (st) {
+      var on = st === cur;
+      return '<button class="status-opt' + (on ? ' on' : '') + '" type="button" data-setstatus="' + esc(id) + '" data-st="' + esc(st) + '">' +
+        '<span class="status-dot ' + statusClass(st) + '"></span>' +
+        '<span class="status-name">' + esc(st) + '</span>' +
+        (on ? '<span class="status-check">✓</span>' : '') +
+      '</button>';
+    }).join('');
+    sheetPanel.innerHTML = '' +
+      '<div class="sheet-head"><h3>Bestellstatus</h3><button type="button" data-close="1" aria-label="Schließen">×</button></div>' +
+      '<div class="sheet-body">' +
+        '<div class="status-item">' +
+          '<div class="order-thumb sm">' + imgTag(it) + '</div>' +
+          '<div><div class="status-item-title">' + esc(it.title) + '</div><div class="order-meta">Nr. ' + esc(it.orderId || '302-0000-0000') + '</div></div>' +
+        '</div>' +
+        '<div class="status-list">' + rows + '</div>' +
+        '<div class="hint" style="margin-top:10px">Tipp: „Neu gekauft“ setzt das Bestelldatum auf heute.</div>' +
+      '</div>';
+    openSheet();
+  }
+  function setStatus(id, st) {
+    var it = findBy(id);
+    if (!it) return;
+    it.orderStatus = st;
+    if (st === 'Neu gekauft') it.orderDate = todayStr();
+    saveItems();
+    closeSheet();
+    toast('Status: ' + st);
+    render();
   }
 
   /* ---------- sheet helpers ---------- */
@@ -437,6 +526,10 @@
       saveFavs(); render();
       return;
     }
+    var stat = e.target.closest('[data-status]');
+    if (stat) { openStatus(stat.getAttribute('data-status')); return; }
+    var ed = e.target.closest('[data-edit]');
+    if (ed) { openForm(ed.getAttribute('data-edit')); return; }
     var del = e.target.closest('[data-del]');
     if (del) { confirmDelete(del.getAttribute('data-del')); return; }
     var op = e.target.closest('[data-open]');
@@ -446,6 +539,8 @@
   sheetPanel.addEventListener('click', function (e) {
     var close = e.target.closest('[data-close]');
     if (close) { closeSheet(); return; }
+    var setSt = e.target.closest('[data-setstatus]');
+    if (setSt) { setStatus(setSt.getAttribute('data-setstatus'), setSt.getAttribute('data-st')); return; }
     var delYes = e.target.closest('[data-del-yes]');
     if (delYes) { doDelete(delYes.getAttribute('data-del-yes')); return; }
     var del = e.target.closest('[data-del]');
@@ -521,6 +616,21 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (sheet.classList.contains('open')) closeSheet(); if (drawer.classList.contains('open')) closeDrawer(); }
+  });
+
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.getAttribute('data-fb') !== '1') {
+      t.setAttribute('data-fb', '1');
+      t.src = FALLBACK_IMG;
+    }
+  }, true);
+
+  applyTheme(loadTheme());
+  $('themeToggle').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    toast(next === 'dark' ? 'Dunkler Modus an' : 'Dunkler Modus aus');
   });
 
   try {
