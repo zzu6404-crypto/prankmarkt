@@ -41,7 +41,11 @@
   }
   function fixImage(p) {
     if (typeof p !== 'string') return '';
-    if (p.indexOf('assets/img/') === 0) p = 'img/' + p.slice('assets/img/'.length).replace(/\.jpg$/i, '.svg');
+    p = p.trim();
+    if (p.indexOf('assets/img/') === 0) p = 'img/' + p.slice('assets/img/'.length);
+    // Alte gespeicherte Pfade auf die echten Fotos umbiegen (z. B. img/p01.svg -> img/p01.jpg).
+    var m = p.match(/^img\/p(\d{2})\.svg$/i);
+    if (m) p = 'img/p' + m[1] + '.jpg';
     return p;
   }
   function fixItem(it) {
