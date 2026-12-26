@@ -27,12 +27,10 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" >/dev/null
 
-      - name: Produktbilder aus tools/img-src.tar.gz ins Projekt entpacken
-        if: hashFiles('tools/img-src.tar.gz') != ''
+      - name: Echte Produktfotos laden und aufbereiten
         run: |
-          mkdir -p app/assets/img
-          tar -xzf tools/img-src.tar.gz -C app/assets/img
-          ls app/assets/img
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          bash tools/fetch-photos.sh
 
       - name: APK bauen
         run: |
@@ -43,17 +41,18 @@ jobs:
       - name: Release anlegen und APK hochladen
         uses: softprops/action-gh-release@v2
         with:
-          name: Laden 1.1.0
+          name: Laden 1.2.0
           body: |
-            **Laden 1.1.0 – der Prank-Shop für deinen Bruder**
+            **Laden 1.2.0 – der Prank-Shop für deinen Bruder**
 
-            - Alle 20 Produkte mit echten, offline sichtbaren SVG-Bildern direkt in der APK
+            - Alle 20 Produkte mit echten Fotos (keine Illustrationen, keine KI-Bilder) direkt in der APK
+            - Fotos unter freien Lizenzen (Pexels, CC0, CC BY, CC BY-SA) – Bildnachweise im README
             - Modernes, rundes Shop-Design mit Light- und Dark-Mode
             - Bestellstatus umschalten: Bestellt, Versand wird vorbereitet, Zugestellt, Storniert, Neu gekauft
             - Bestellungen und Produkte schnell bearbeiten oder löschen
             - Eigene Produkte mit Bild-Upload und Fallback-Bild
 
-            **Download:** `Laden-1.1.0.apk` unten bei Assets.
+            **Download:** `Laden-1.2.0.apk` unten bei Assets.
             Nur ein Scherz: Es wird nichts bestellt und nichts bezahlt.
           files: build/Laden-*.apk
           generate_release_notes: true
@@ -74,21 +73,13 @@ jobs:
           sleep 1
           node tools/screenshots.js http://127.0.0.1:8765/index.html docs
 
-      - name: Screenshots ins Repo hochladen
+      - name: Produktfotos und Screenshots ins Repo hochladen
         id: shots_commit
         continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs app/assets/img
-          git diff --cached --quiet || git commit -m "Produktbilder und Screenshots fuer Laden 1.1.0 [skip ci]"
+          git add -A docs app/assets/img
+          git diff --cached --quiet || git commit -m "Echte Produktfotos und Screenshots fuer Laden 1.2.0 [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
-
-      - name: Screenshots ans Release haengen
-        if: steps.shots.outcome == 'success'
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          files: docs/shot-*.png
