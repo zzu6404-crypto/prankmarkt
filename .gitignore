@@ -1,1 +1,7 @@
-__GITIGNORE__
+build/
+tools/*.keystore
+app/assets/img/
+node_modules/
+package.json
+package-lock.json
+shots/

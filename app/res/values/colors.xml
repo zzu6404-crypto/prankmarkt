@@ -1,1 +1,6 @@
-__COLORS__
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#EAEDED</color>
+    <color name="accent">#FF9900</color>
+    <color name="ic_launcher_background">#232F3E</color>
+</resources>

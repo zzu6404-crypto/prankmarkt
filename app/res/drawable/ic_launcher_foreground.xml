@@ -1,1 +1,9 @@
-__ICONFG__
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF9900" android:pathData="M0,30 L108,30 L108,36 L0,36 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M0,44 L108,44 L108,54 L0,54 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M0,62 L108,62 L108,72 L0,72 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M0,80 L108,80 L108,90 L0,90 Z"/>
+</vector>
