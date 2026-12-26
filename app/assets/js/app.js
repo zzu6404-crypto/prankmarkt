@@ -63,14 +63,14 @@
     if (!isFinite(v)) return '0,00';
     var s = v.toFixed(2).replace('.', ',');
     var parts = s.split(',');
-    parts[0] = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return parts.join(',');
   }
   function parsePrice(str) {
     if (str == null) return NaN;
-    var s = String(str).trim().replace(/\\s|€/g, '');
+    var s = String(str).trim().replace(/\s|€/g, '');
     if (s.indexOf(',') > -1 && s.indexOf('.') > -1) {
-      if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\\./g, '').replace(',', '.');
+      if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
       else s = s.replace(/,/g, '');
     } else if (s.indexOf(',') > -1) {
       s = s.replace(',', '.');
@@ -202,7 +202,7 @@
     state.currentId = id;
     var placeholder = '<div class="placeholder">' + esc((it.brand || it.title || '?').charAt(0).toUpperCase()) + '</div>';
     var img = it.image ? '<img src="' + esc(it.image) + '" alt="">' : placeholder;
-    var off = it.ratingCount ? String(it.ratingCount).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.') : '128';
+    var off = it.ratingCount ? String(it.ratingCount).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '128';
     var discount = '';
     if (it.mrp && Number(it.mrp) > Number(it.price)) {
       var pct = Math.round((1 - Number(it.price) / Number(it.mrp)) * 100);
