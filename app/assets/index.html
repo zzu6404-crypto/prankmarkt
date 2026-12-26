@@ -1,44 +1,48 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>Laden</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="topbar">
+<header id="topbar">
   <div class="top-row">
-    <button class="brand" id="brandBtn" type="button" aria-label="Zur Startseite">Laden</button>
+    <button class="brand" id="brandBtn" type="button" aria-label="Zur Startseite">Laden<span class="brand-dot">.</span></button>
     <div class="search">
       <button id="searchGo" type="button" aria-label="Suchen">
-        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#333" stroke-width="2.2"/><path d="M15.5 15.5 L21 21" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 24 24" width="19" height="19"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       </button>
-      <input id="q" type="search" placeholder="Alles durchsuchen" autocomplete="off" enterkeyhint="search">
+      <input id="q" type="search" placeholder="Durchsuchen" autocomplete="off" enterkeyhint="search">
     </div>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Menü">
-      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6 H21 M3 12 H21 M3 18 H21" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7 H20 M4 12 H20 M4 17 H20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
   </div>
-  <nav id="tabs">
+  <nav id="tabs" class="tabs" aria-label="Bereiche">
     <button type="button" class="tab on" data-view="list">Alle Produkte</button>
     <button type="button" class="tab" data-view="favoriten">Favoriten</button>
-    <button type="button" class="tab" data-view="bao">Meine Bestellungen</button>
+    <button type="button" class="tab" data-view="bao">Bestellungen</button>
   </nav>
-</div>
+</header>
 
 <main id="view"></main>
 
 <button id="addFab" type="button" aria-label="Produkt hinzufügen">
-  <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 4 V20 M4 12 H20" stroke="#111" stroke-width="2.6" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5 V19 M5 12 H19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+  <span>Hinzufügen</span>
 </button>
 
 <div id="drawer" class="drawer" aria-hidden="true">
   <div class="drawer-scrim" id="drawerScrim"></div>
   <aside class="drawer-panel" role="dialog" aria-label="Menü">
     <div class="drawer-head">
-      <span>Hallo!</span>
+      <div>
+        <div class="drawer-hello">Hallo!</div>
+        <div class="drawer-sub">Dein privater Laden</div>
+      </div>
       <button id="drawerClose" type="button" aria-label="Menü schließen">×</button>
     </div>
     <div class="drawer-links">
@@ -47,6 +51,16 @@
       <button type="button" data-d="bao">Meine Bestellungen</button>
       <button type="button" data-d="add">Produkt hinzufügen</button>
       <button type="button" data-d="reset">Beispielprodukte zurückholen</button>
+    </div>
+    <div class="drawer-foot">
+      <div class="drawer-toggle">
+        <span class="toggle-label">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          Dunkler Modus
+        </span>
+        <button id="themeToggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="Dunkler Modus"><span class="knob"></span></button>
+      </div>
+      <div class="drawer-version">Laden · Version 1.1.0 · Nur zum Spaß</div>
     </div>
   </aside>
 </div>

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Baut die APK ohne Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Voraussetzungen: JDK 17, Android build-tools 35, Android platform 35 (android.jar).
-# Produktbilder: Die SVG-Quellen liegen in tools/img-src.tar.gz. Fehlen die JPG,
-# werden sie mit rsvg-convert und ImageMagick (oder ffmpeg) daraus gerendert.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,41 +18,27 @@ APP="$ROOT/app"
 IMG="$APP/assets/img"
 OUT="$ROOT/build"
 WORK="$OUT/work"
-APK="$OUT/Laden-1.0.0.apk"
+APK="$OUT/Laden-1.1.0.apk"
 KEYSTORE="${KEYSTORE:-$ROOT/tools/debug.keystore}"
 KS_PASS="${KS_PASS:-android}"
 KS_ALIAS="${KS_ALIAS:-laden}"
 
 rm -rf "$WORK"
-mkdir -p "$WORK/gen" "$WORK/classes" "$WORK/dex" "$WORK/assets/img" "$OUT"
+mkdir -p "$WORK/gen" "$WORK/classes" "$WORK/dex" "$OUT"
 
 echo "1/6 Ressourcen -> FLAT"
 "$BUILD_TOOLS/aapt2" compile --dir "$APP/res" -o "$WORK/res.zip"
 
-echo "2/6 Assets vorbereiten"
-if [ ! -f "$IMG/p20.jpg" ]; then
-  echo "    Produktbilder aus tools/img-src.tar.gz rendern"
-  mkdir -p "$IMG"
-  tar -xzf "$ROOT/tools/img-src.tar.gz" -C "$IMG"
-  command -v rsvg-convert >/dev/null || { echo "rsvg-convert fehlt (apt-get install librsvg2-bin)" >&2; exit 1; }
-  for s in "$IMG"/p*.svg; do
-    b="${s%.svg}"
-    rsvg-convert -w 600 -h 600 "$s" -o "$WORK/tmp.png"
-    if command -v convert >/dev/null; then
-      convert "$WORK/tmp.png" -background white -flatten -strip -quality 86 "$b.jpg"
-    else
-      ffmpeg -loglevel error -y -i "$WORK/tmp.png" -q:v 3 "$b.jpg"
-    fi
-  done
-  rm -f "$IMG"/p*.svg "$WORK/tmp.png"
-fi
-if [ "$(ls "$IMG"/p*.jpg 2>/dev/null | wc -l)" -ne 20 ]; then
-  echo "Es fehlen Produktbilder in $IMG (20 JPG erwartet)." >&2
+echo "2/6 Assets vorbereiten (HTML, CSS, JS und SVG-Bilder)"
+if [ "$(ls "$IMG"/p*.svg 2>/dev/null | wc -l)" -ne 20 ] || [ ! -f "$IMG/fallback.svg" ]; then
+  echo "Es fehlen Bilddateien in $IMG (20 p*.svg + fallback.svg erwartet)." >&2
   exit 1
 fi
+mkdir -p "$WORK/assets"
 cp -r "$APP/assets/css" "$APP/assets/js" "$WORK/assets/"
 cp "$APP/assets/index.html" "$WORK/assets/index.html"
-cp "$IMG"/*.jpg "$WORK/assets/img/"
+mkdir -p "$WORK/assets/img"
+cp "$IMG"/*.svg "$WORK/assets/img/"
 
 echo "3/6 Linken -> APK-Basis + R.java"
 "$BUILD_TOOLS/aapt2" link \
@@ -65,8 +49,8 @@ echo "3/6 Linken -> APK-Basis + R.java"
   --java "$WORK/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 10000 \
-  --version-name 1.0.0 \
+  --version-code 10100 \
+  --version-name 1.1.0 \
   --no-version-vectors \
   -A "$WORK/assets"
 cp "$WORK/base.apk" "$WORK/base_unsigned.apk"
