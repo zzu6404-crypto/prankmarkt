@@ -1,4 +1,4 @@
-![Laden – geheime Produktseite](docs/banner.svg)
+![Laden – Banner](docs/banner.svg)
 
 # Laden – der Prank-Shop für deinen Bruder
 
@@ -20,17 +20,11 @@
 - **Suchen**, **Favoriten** und **Meine Bestellungen**
 - **Alles bleibt gespeichert** – auf dem Handy, ohne Konto und ohne Internet
 
-## Screenshots
-
-| Startseite | Preis bearbeiten | Löschen |
-| --- | --- | --- |
-| ![Startseite](docs/01-start.jpg) | ![Preis bearbeiten](docs/03-preis-bearbeiten.jpg) | ![Löschen](docs/04-loeschen.jpg) |
-
 ## Download
 
 [**Laden-1.0.0.apk herunterladen**](../../releases/latest)
 
-Die fertige APK hängt an jedem [Release](../../releases/latest) unter „Assets“.
+Die fertige APK hängt am Release unter „Assets“.
 
 ### Installation
 
